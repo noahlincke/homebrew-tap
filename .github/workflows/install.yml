@@ -1,0 +1,26 @@
+name: Test padkit cask
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
+    steps:
+      - name: Install the public cask and check the signed app
+        run: |
+          brew tap noahlincke/tap
+          test "$(git -C "$(brew --repo noahlincke/tap)" rev-parse HEAD)" = "$GITHUB_SHA"
+          if brew help trust >/dev/null 2>&1; then brew trust --cask noahlincke/tap/padkit; fi
+          brew install --cask noahlincke/tap/padkit
+          padkit --help
+          codesign --verify --deep --strict /Applications/padkit.app
+          spctl --assess --type execute /Applications/padkit.app
+          brew uninstall --cask noahlincke/tap/padkit
+          test ! -e /Applications/padkit.app
